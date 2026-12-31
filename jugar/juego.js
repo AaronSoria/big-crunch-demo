@@ -3,7 +3,7 @@
 // regla de juego, solo cámara, ratón, teclado y el pedido de dibujar.
 
 import { Vista } from "./vista.js";
-import { precargar, cargarManifiesto } from "./arte.js";
+import { precargar, cargarManifiesto, BASE } from "./arte.js";
 import { FACCIONES, NOMBRE, COLOR, JUGABLES, LEMA } from "./datos.js";
 
 const $ = (s) => document.querySelector(s);
@@ -255,7 +255,7 @@ function menuDeFacciones() {
     const b = document.createElement("button");
     b.className = "faccion";
     b.style.setProperty("--c", COLOR[f]);
-    b.innerHTML = `<img src="img/${f}-${retrato(f)}.png" alt="">
+    b.innerHTML = `<img src="${BASE}/${f}-${retrato(f)}.png" alt="">
                    <span class="n">${NOMBRE[f]}</span><span class="l">${LEMA[f]}</span>`;
     b.addEventListener("click", () => {
       document.querySelectorAll(".faccion").forEach((o) => o.classList.remove("elegida"));
@@ -289,6 +289,16 @@ const retrato = (f) => ({ vampiros: "soldado", demonios: "granrey", aliens: "sol
   $("#jugar").addEventListener("click", () => {
     nueva(faccion, Number($("#cuantas").value), (Math.random() * 100000) | 0);
   });
+
+  // Si se llega desde la portada con la facción ya elegida (jugar/?faccion=kaiju&n=4), se arranca
+  // directo: el que ya eligió allá no tiene que volver a elegir acá.
+  const q = new URLSearchParams(location.search);
+  const pedida = (q.get("faccion") || "").toLowerCase();
+  if (JUGABLES.includes(pedida)) {
+    const n = Math.min(5, Math.max(2, Number(q.get("n")) || 4));
+    $("#cuantas").value = String(n);
+    nueva(pedida, n, (Math.random() * 100000) | 0);
+  }
   $("#otra").addEventListener("click", () => {
     $("#fin").hidden = true;
     $("#juego").hidden = true;

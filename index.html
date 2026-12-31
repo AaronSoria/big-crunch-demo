@@ -1,120 +1,948 @@
-<!doctype html>
-<html lang="es">
-<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Big Crunch</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=JetBrains+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="estilo.css">
-</head>
-<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Spectral:ital,wght@0,300;0,400;0,600;1,400&family=JetBrains+Mono:wght@400;700&display=swap">
 
-<div id="cargando">
-  <h1>BIG CRUNCH</h1>
-  <p id="paso">preparando…</p>
-  <div class="barrita"><i></i></div>
-</div>
+<style>
+/* ============================================================
+   BIG CRUNCH — demo de selección de facción
+   Diseño comprometido con un solo mundo visual: el vacío entre
+   realidades. No hay tema claro a propósito; todos los colores
+   se pintan explícitos para que la página no tome el fondo del
+   anfitrión.
+   ============================================================ */
 
-<div id="menu" hidden>
-  <header>
-    <h1>BIG CRUNCH</h1>
-    <p>Doce realidades colapsan en una. Elegí tu depredador.</p>
-  </header>
-  <div id="facciones"></div>
-  <div class="arranque">
-    <label>Facciones en la partida
-      <select id="cuantas">
-        <option value="2">2 — un duelo</option>
-        <option value="3">3</option>
-        <option value="4" selected>4</option>
-        <option value="5">5</option>
-      </select>
-    </label>
-    <button id="jugar" disabled>Elegí una facción</button>
+:root {
+  /* El vacío: negro con sesgo violeta, que es el color del colapso */
+  --vacio:      #0b0a0f;
+  --vacio-2:    #121019;
+  --vacio-3:    #1b1825;
+  --tinta:      #ece8f4;
+  --tenue:      #8f8799;
+  --tenue-2:    #645d70;
+  --filete:     #2a2535;
+
+  /* Acento de la cáscara, antes de elegir facción */
+  --acento:     #9b8cc4;
+  --acento-2:   #574a78;
+  --brillo:     rgba(155, 140, 196, .14);
+  --piel-fondo: var(--vacio-2);
+
+  --display: "Cinzel", "Trajan Pro", Georgia, serif;
+  --cuerpo:  "Spectral", Georgia, "Times New Roman", serif;
+  --dato:    "JetBrains Mono", "SF Mono", Consolas, monospace;
+
+  --ancho: 1180px;
+  --r: 2px;
+}
+
+/* --- Las cinco pieles. Cada una sale de docs/INTERFAZ.md --- */
+[data-faccion="vampiros"] {
+  --acento: #b572c9; --acento-2: #7b2d8e; --sangre: #c0304a;
+  --brillo: rgba(181, 114, 201, .16); --piel-fondo: #140d1a;
+}
+[data-faccion="demonios"] {
+  --acento: #e8622f; --acento-2: #8f2410; --sangre: #f0a01e;
+  --brillo: rgba(232, 98, 47, .14); --piel-fondo: #180d0b;
+}
+[data-faccion="aliens"] {
+  --acento: #3fdccf; --acento-2: #1b6a7a; --sangre: #7ad4ff;
+  --brillo: rgba(63, 220, 207, .13); --piel-fondo: #06141b;
+}
+[data-faccion="robots"] {
+  --acento: #4df088; --acento-2: #1d7a42; --sangre: #b8ff6a;
+  --brillo: rgba(77, 240, 136, .12); --piel-fondo: #06120c;
+}
+[data-faccion="kaiju"] {
+  --acento: #5fb8ad; --acento-2: #2f6660; --sangre: #d8cdb0;
+  --brillo: rgba(95, 184, 173, .13); --piel-fondo: #0d1413;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--vacio);
+  color: var(--tinta);
+  font-family: var(--cuerpo);
+  font-size: 17px;
+  line-height: 1.65;
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+img { max-width: 100%; display: block; }
+
+/* El pixel art no se interpola: se ve en bloques, como en el juego */
+.sprite { image-rendering: pixelated; image-rendering: crisp-edges; }
+
+h1, h2, h3, h4 { font-family: var(--display); font-weight: 700; text-wrap: balance; margin: 0; line-height: 1.15; }
+
+.envoltura { width: min(100% - 2.5rem, var(--ancho)); margin-inline: auto; }
+
+.etiqueta {
+  font-family: var(--dato);
+  font-size: .68rem;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--tenue);
+  font-weight: 400;
+}
+
+/* ============================================================ HERO */
+
+.hero {
+  position: relative;
+  padding: clamp(4rem, 11vh, 7.5rem) 0 clamp(2.5rem, 6vh, 4rem);
+  overflow: hidden;
+  border-bottom: 1px solid var(--filete);
+}
+
+/* Las doce realidades cayendo hacia un punto: canvas, no SVG a mano */
+#colapso {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  opacity: .5;
+  pointer-events: none;
+}
+
+.hero > .envoltura { position: relative; z-index: 1; }
+
+.hero-marca {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(3.2rem, 13vw, 8.5rem);
+  letter-spacing: -.02em;
+  line-height: .9;
+  margin: 0;
+}
+.hero-marca span { display: block; }
+.hero-marca .b { color: var(--tinta); }
+.hero-marca .c {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--acento-2);
+  text-stroke: 1.5px var(--acento-2);
+}
+
+.hero-premisa {
+  max-width: 46ch;
+  margin: 1.8rem 0 0;
+  font-size: clamp(1.05rem, 2.2vw, 1.3rem);
+  color: #c9c2d6;
+}
+.hero-premisa strong { color: var(--tinta); font-weight: 600; }
+
+.hero-cifras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2.5rem;
+  margin-top: 2.6rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--filete);
+}
+.cifra { display: flex; flex-direction: column; gap: .2rem; }
+.cifra b {
+  font-family: var(--display);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--acento);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* --- los dos modos de entrar a jugar --- */
+
+.jugar-ya {
+  display: inline-flex; flex-direction: column; gap: .15rem;
+  margin-top: 2.2rem; padding: .9rem 1.8rem;
+  background: var(--acento); color: var(--vacio);
+  font-family: var(--display); font-weight: 700; font-size: 1.15rem;
+  letter-spacing: .03em; text-decoration: none;
+  border-radius: var(--r);
+  transition: transform .2s, box-shadow .2s;
+}
+.jugar-ya span {
+  font-family: var(--dato); font-weight: 400; font-size: .64rem;
+  letter-spacing: .12em; text-transform: uppercase; opacity: .72;
+}
+.jugar-ya:hover, .jugar-ya:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px -12px var(--acento);
+}
+
+.jugar-faccion {
+  display: block; margin-top: 1.6rem; padding: .85rem 1.4rem;
+  text-align: center; text-decoration: none;
+  font-family: var(--display); font-weight: 700; font-size: 1.02rem; letter-spacing: .03em;
+  color: var(--acento);
+  border: 1px solid var(--acento);
+  border-radius: var(--r);
+  transition: background .2s, color .2s;
+}
+.jugar-faccion:hover, .jugar-faccion:focus-visible { background: var(--acento); color: var(--vacio); }
+/* En la piel Robot, que es una terminal, el botón también habla en monoespaciada. */
+.piel-robots .jugar-faccion { font-family: var(--dato); }
+.piel-robots .jugar-faccion::before { content: "> "; }
+
+/* ============================================================ SELECTOR */
+
+.seccion { padding: clamp(3rem, 8vh, 5.5rem) 0; }
+.seccion-cab { margin-bottom: 2.5rem; }
+.seccion-cab h2 {
+  font-size: clamp(1.7rem, 4vw, 2.6rem);
+  margin-top: .5rem;
+  letter-spacing: .01em;
+}
+.seccion-cab p { color: var(--tenue); max-width: 58ch; margin: .7rem 0 0; }
+
+.rejilla-facciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1rem;
+}
+
+.plaza {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .5rem;
+  padding: 1.5rem 1rem 1.2rem;
+  background: var(--vacio-2);
+  border: 1px solid var(--filete);
+  border-radius: var(--r);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+  transition: background .25s, border-color .25s, transform .25s;
+}
+.plaza:hover, .plaza:focus-visible {
+  background: var(--vacio-3);
+  border-color: var(--p-acento);
+  transform: translateY(-3px);
+}
+.plaza:focus-visible { outline: 2px solid var(--p-acento); outline-offset: 3px; }
+.plaza[aria-pressed="true"] {
+  background: var(--vacio-3);
+  border-color: var(--p-acento);
+  box-shadow: inset 0 0 0 1px var(--p-acento), 0 0 34px -10px var(--p-acento);
+}
+/* La barra de estado de arriba: marca la elegida */
+.plaza::before {
+  content: "";
+  position: absolute; inset: 0 auto auto 0;
+  height: 2px; width: 100%;
+  background: var(--p-acento);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .3s ease;
+}
+.plaza[aria-pressed="true"]::before { transform: scaleX(1); }
+
+.plaza img { height: 86px; width: auto; filter: drop-shadow(0 6px 14px rgba(0,0,0,.6)); }
+.plaza-nombre {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.12rem;
+  letter-spacing: .04em;
+  color: var(--tinta);
+}
+.plaza-mote {
+  font-family: var(--dato);
+  font-size: .66rem;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--p-acento);
+}
+
+/* ============================================================ DOSSIER */
+
+.dossier {
+  position: relative;
+  margin-top: 2.2rem;
+  background: var(--piel-fondo);
+  border: 1px solid var(--acento-2);
+  border-radius: var(--r);
+  padding: clamp(1.6rem, 4vw, 2.8rem);
+  transition: background .4s ease, border-color .4s ease;
+}
+.dossier[hidden] { display: none; }
+
+.dossier-cuerpo { animation: entrar .45s ease both; }
+@keyframes entrar { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+.dossier-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1.5rem 2rem;
+  padding-bottom: 1.5rem;
+  margin-bottom: 1.8rem;
+  border-bottom: 1px solid var(--acento-2);
+}
+.dossier-cab h3 {
+  font-size: clamp(1.9rem, 5vw, 3rem);
+  color: var(--tinta);
+  letter-spacing: .02em;
+}
+.dossier-cab .etiqueta { color: var(--acento); }
+.dossier-piel {
+  margin-left: auto;
+  text-align: right;
+  font-family: var(--dato);
+  font-size: .72rem;
+  color: var(--tenue);
+  line-height: 1.5;
+}
+.dossier-piel b { color: var(--acento); font-weight: 400; display: block; letter-spacing: .1em; text-transform: uppercase; font-size: .66rem; }
+
+.dossier-lore {
+  font-size: 1.1rem;
+  max-width: 62ch;
+  color: #cfc8da;
+  margin: 0 0 2.2rem;
+}
+.dossier-lore em { color: var(--acento); font-style: italic; }
+
+.sub {
+  font-family: var(--dato);
+  font-size: .7rem;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--acento);
+  margin: 0 0 1rem;
+  padding-bottom: .5rem;
+  border-bottom: 1px solid var(--filete);
+}
+
+/* --- mecánicas --- */
+.mecanicas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1px;
+  background: var(--filete);
+  border: 1px solid var(--filete);
+  margin-bottom: 2.2rem;
+}
+.mec { background: var(--piel-fondo); padding: 1.1rem 1.2rem; }
+.mec h4 { font-size: 1.02rem; color: var(--tinta); margin-bottom: .35rem; letter-spacing: .02em; }
+.mec p { margin: 0; font-size: .93rem; color: var(--tenue); line-height: 1.55; }
+.mec p b { color: var(--acento); font-weight: 600; }
+
+/* --- unidades --- */
+.unidades { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 2.2rem; }
+.uni {
+  display: flex; flex-direction: column; align-items: center; gap: .5rem;
+  padding: 1rem .7rem;
+  background: rgba(255,255,255,.022);
+  border: 1px solid var(--filete);
+}
+.uni img { height: 104px; width: auto; }
+.uni-n { font-family: var(--display); font-size: .95rem; font-weight: 700; color: var(--tinta); text-align: center; }
+.uni-s {
+  font-family: var(--dato); font-size: .68rem; color: var(--tenue);
+  display: flex; gap: .55rem; flex-wrap: wrap; justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+.uni-s span { white-space: nowrap; }
+.uni-s b { color: var(--acento); font-weight: 400; }
+.uni-nota { font-size: .78rem; color: var(--tenue-2); text-align: center; line-height: 1.4; }
+
+/* --- edificios --- */
+.edificios { display: flex; flex-wrap: wrap; gap: 1.4rem; align-items: flex-end; }
+.edi { display: flex; flex-direction: column; align-items: center; gap: .45rem; width: 118px; }
+.edi img { height: 108px; width: auto; }
+.edi span { font-family: var(--dato); font-size: .66rem; letter-spacing: .07em; color: var(--tenue); text-transform: uppercase; text-align: center; }
+
+/* ============================================================
+   LAS PIELES: cada facción trae su mundo, no solo su color.
+   ============================================================ */
+
+/* Vampiros — castillo gótico: doble filete y ojivas en las esquinas */
+.piel-vampiros { box-shadow: inset 0 0 0 4px var(--piel-fondo), inset 0 0 0 5px var(--acento-2); }
+.piel-vampiros::before, .piel-vampiros::after {
+  content: ""; position: absolute; top: -1px; width: 34px; height: 34px;
+  border-top: 2px solid var(--acento); pointer-events: none;
+}
+.piel-vampiros::before { left: -1px; border-left: 2px solid var(--acento); border-top-left-radius: 100% 60%; }
+.piel-vampiros::after  { right: -1px; border-right: 2px solid var(--acento); border-top-right-radius: 100% 60%; }
+
+/* Demonios — los nueve círculos: bandas que se encienden al bajar */
+.piel-demonios {
+  background-image: repeating-linear-gradient(to bottom,
+    rgba(232,98,47,.065) 0, rgba(232,98,47,.065) 1px, transparent 1px, transparent 11.11%);
+}
+.piel-demonios::before {
+  content: ""; position: absolute; top: -40px; left: 50%; width: 260px; height: 80px;
+  transform: translateX(-50%);
+  border: 1px solid var(--acento-2); border-radius: 50%;
+  box-shadow: 0 0 0 14px rgba(0,0,0,0), inset 0 0 44px -14px var(--acento);
+  pointer-events: none; opacity: .65;
+}
+
+/* Aliens — consola de nave: esquinas biseladas y un radar barriendo */
+.piel-aliens {
+  clip-path: polygon(22px 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%, 0 22px);
+}
+.piel-aliens::after {
+  content: ""; position: absolute; top: 14px; right: 18px;
+  width: 54px; height: 54px; border-radius: 50%;
+  border: 1px solid var(--acento-2);
+  background: conic-gradient(from 0deg, var(--brillo), transparent 72deg);
+  animation: radar 3.6s linear infinite;
+  pointer-events: none;
+}
+@keyframes radar { to { transform: rotate(360deg); } }
+
+/* Robots — terminal de fósforo: líneas de barrido y un + en cada esquina */
+.piel-robots {
+  background-image: repeating-linear-gradient(to bottom,
+    rgba(77,240,136,.045) 0, rgba(77,240,136,.045) 1px, transparent 1px, transparent 3px);
+  font-family: var(--dato);
+}
+.piel-robots .dossier-lore, .piel-robots .mec p, .piel-robots .uni-nota {
+  font-family: var(--dato); font-size: .88rem; font-weight: 400;
+}
+.piel-robots h3, .piel-robots h4, .piel-robots .uni-n { font-family: var(--dato); font-weight: 700; letter-spacing: 0; }
+.piel-robots .sub::before { content: "> "; }
+.piel-robots::before, .piel-robots::after {
+  content: "+"; position: absolute; color: var(--acento);
+  font-family: var(--dato); font-size: 1rem; line-height: 1; pointer-events: none;
+}
+.piel-robots::before { top: 3px; left: 6px; }
+.piel-robots::after  { top: 3px; right: 6px; }
+
+/* Kaijū — la cueva: el contorno se quiebra como roca */
+.piel-kaiju {
+  clip-path: polygon(0 14px, 38px 4px, 96px 13px, 180px 0, 300px 11px, 62% 3px, 78% 14px, 100% 6px,
+                     100% calc(100% - 10px), 72% 100%, 40% calc(100% - 12px), 14% 100%, 0 calc(100% - 7px));
+}
+.piel-kaiju::before {
+  /* estalactitas colgando del techo */
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 26px;
+  background:
+    linear-gradient(to bottom right, var(--acento-2) 50%, transparent 51%) 40px 0/18px 26px no-repeat,
+    linear-gradient(to bottom left,  var(--acento-2) 50%, transparent 51%) 58px 0/14px 19px no-repeat,
+    linear-gradient(to bottom right, var(--acento-2) 50%, transparent 51%) 210px 0/15px 22px no-repeat,
+    linear-gradient(to bottom left,  var(--acento-2) 50%, transparent 51%) 225px 0/12px 15px no-repeat;
+  opacity: .5; pointer-events: none;
+}
+
+/* ============================================================ TUTORIAL */
+
+.tutorial { border-top: 1px solid var(--filete); background: var(--vacio-2); }
+
+/* El bucle: una secuencia real, por eso va numerada */
+/* Celdas sueltas y no una tira de 1px: con cinco pasos y seis columnas, el truco del
+   hueco-de-1px dejaba a la vista un bloque vacio del color del filete. */
+.bucle { display: grid; grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); gap: .9rem; }
+.paso { background: var(--vacio-2); border: 1px solid var(--filete); padding: 1.3rem 1.2rem; position: relative; }
+.paso-n {
+  font-family: var(--dato); font-size: .68rem; color: var(--acento);
+  letter-spacing: .1em; display: block; margin-bottom: .5rem;
+}
+.paso h4 { font-size: 1.05rem; margin-bottom: .4rem; color: var(--tinta); }
+.paso p { margin: 0; font-size: .9rem; color: var(--tenue); line-height: 1.55; }
+
+.dos-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 2.5rem; margin-top: 3rem; }
+
+/* tabla de monedas */
+.tabla-env { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+caption { text-align: left; }
+th, td { padding: .6rem .8rem; text-align: left; border-bottom: 1px solid var(--filete); }
+th {
+  font-family: var(--dato); font-size: .66rem; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--tenue); font-weight: 400;
+}
+td { color: #c4bdd0; }
+td:first-child { font-family: var(--display); font-weight: 700; color: var(--tinta); white-space: nowrap; }
+td.num { font-family: var(--dato); font-variant-numeric: tabular-nums; color: var(--acento); }
+
+/* teclas */
+.teclas { display: flex; flex-direction: column; gap: .55rem; }
+.tecla-fila { display: flex; align-items: baseline; gap: .9rem; }
+kbd {
+  font-family: var(--dato); font-size: .78rem; font-weight: 700;
+  background: var(--vacio-3); color: var(--acento);
+  border: 1px solid var(--filete); border-bottom-width: 2px;
+  border-radius: 3px; padding: .2rem .5rem; white-space: nowrap;
+  min-width: 2.6rem; text-align: center; flex-shrink: 0;
+}
+.tecla-fila span { font-size: .92rem; color: var(--tenue); }
+
+.aviso {
+  margin-top: 2.5rem; padding: 1.2rem 1.4rem;
+  border-left: 2px solid var(--acento);
+  background: var(--brillo);
+  font-size: .95rem; color: #c9c2d6;
+}
+.aviso b { color: var(--tinta); font-weight: 600; }
+
+/* lista de afinidad */
+.afinidad { display: flex; flex-direction: column; gap: .7rem; margin: 0; padding: 0; list-style: none; }
+.afinidad li { display: flex; gap: 1rem; align-items: baseline; font-size: .93rem; color: var(--tenue); }
+.afinidad b {
+  font-family: var(--dato); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--acento); min-width: 9.5rem; flex-shrink: 0;
+}
+
+/* ============================================================ PIE */
+
+.pie { border-top: 1px solid var(--filete); padding: 2.5rem 0 3.5rem; }
+.pie p { color: var(--tenue-2); font-size: .88rem; max-width: 62ch; margin: 0 0 .6rem; }
+.pie .etiqueta { margin-bottom: .8rem; display: block; }
+
+@media (max-width: 640px) {
+  .dossier-piel { margin-left: 0; text-align: left; }
+  .hero-cifras { gap: 1.5rem 2rem; }
+  .piel-kaiju, .piel-aliens { clip-path: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+</style>
+
+<header class="hero">
+  <canvas id="colapso" aria-hidden="true"></canvas>
+  <div class="envoltura">
+    <span class="etiqueta">Estrategia en tiempo real · Godot 4.4 · prototipo jugable</span>
+    <h1 class="hero-marca"><span class="b">BIG</span><span class="c">CRUNCH</span></h1>
+    <p class="hero-premisa">
+      Doce realidades colapsan en una. Cada una trae a su <strong>depredador absoluto</strong>,
+      y todas comparten un mismo alimento: los <strong>humanos</strong>.
+      No hay bandos. Hay hambre.
+    </p>
+    <a class="jugar-ya" href="jugar/">Jugar ahora <span>en el navegador, sin instalar nada</span></a>
+    <div class="hero-cifras">
+      <div class="cifra"><b>12</b><span class="etiqueta">realidades</span></div>
+      <div class="cifra"><b>5</b><span class="etiqueta">jugables hoy</span></div>
+      <div class="cifra"><b>40</b><span class="etiqueta">min por partida</span></div>
+      <div class="cifra"><b>0</b><span class="etiqueta">alianzas permanentes</span></div>
+    </div>
   </div>
-  <details class="ayuda">
-    <summary>Cómo se juega</summary>
-    <div class="cols">
-      <div>
-        <h3>El bucle</h3>
-        <p>Tus captores traen humanos al corral. Del corral sale tu moneda: sacrificás (<kbd>F</kbd>) o
-           dejás que se reproduzcan. Con la moneda producís tropa y levantás estructuras. Sin cautivos
-           no hay moneda, y sin moneda no hay nada.</p>
-        <p>Gana el último en pie. A los 40 minutos, si todavía quedan varios, los humanos invocan la
-           <b>batalla campal</b>: todos al centro, no se produce nada más y se pelea hasta que quede uno.</p>
+</header>
+
+<main>
+  <section class="seccion envoltura" aria-labelledby="t-elegir">
+    <div class="seccion-cab">
+      <span class="etiqueta">Paso uno</span>
+      <h2 id="t-elegir">Elegí tu depredador</h2>
+      <p>
+        Cada facción juega distinto de verdad: otras unidades, otra economía, otro ritmo y otras
+        debilidades. Hasta la interfaz cambia — elegí una y vas a ver su mundo.
+      </p>
+    </div>
+
+    <div class="rejilla-facciones" id="selector" role="group" aria-label="Facciones jugables"></div>
+
+    <article class="dossier" id="dossier" hidden aria-live="polite"></article>
+  </section>
+
+  <section class="tutorial">
+    <div class="seccion envoltura" aria-labelledby="t-tutorial">
+      <div class="seccion-cab">
+        <span class="etiqueta">Paso dos</span>
+        <h2 id="t-tutorial">Cómo se juega</h2>
+        <p>
+          Todas las facciones corren el mismo bucle económico, y cada una lo rompe a su manera.
+          Entender el bucle es entender el juego.
+        </p>
       </div>
-      <div>
-        <h3>Controles</h3>
-        <table>
-          <tr><td><kbd>WASD</kbd></td><td>Mover la cámara</td></tr>
-          <tr><td><kbd>Rueda</kbd></td><td>Zoom</td></tr>
-          <tr><td><kbd>Clic</kbd></td><td>Arrastrar para elegir unidades</td></tr>
-          <tr><td><kbd>Clic der.</kbd></td><td>Mandarlas ahí</td></tr>
-          <tr><td><kbd>Shift</kbd>+der.</td><td>Avanzar atacando</td></tr>
-          <tr><td><kbd>B</kbd> <kbd>C</kbd> <kbd>L</kbd> <kbd>E</kbd></td><td>Cuartel · Corral · Investigación · Economía</td></tr>
-          <tr><td><kbd>1</kbd>…<kbd>9</kbd></td><td>Producir unidad</td></tr>
-          <tr><td><kbd>F</kbd> / <kbd>G</kbd></td><td>Sacrificar 10 · Sumar un guardia</td></tr>
-          <tr><td><kbd>Espacio</kbd></td><td>Pausa</td></tr>
-          <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Velocidad</td></tr>
-        </table>
+
+      <div class="bucle">
+        <div class="paso">
+          <span class="paso-n">01</span>
+          <h4>Capturar</h4>
+          <p>Tus captores salen a buscar humanos libres por el mapa y se los llevan a cuestas. Los humanos corren hacia su refugio: llegá antes.</p>
+        </div>
+        <div class="paso">
+          <span class="paso-n">02</span>
+          <h4>Encerrar</h4>
+          <p>Van al corral, que tiene capacidad y se puede atacar. Si lo rompen, los cautivos se fugan — y los humanos tienen unidades dedicadas a rescatarlos.</p>
+        </div>
+        <div class="paso">
+          <span class="paso-n">03</span>
+          <h4>Cosechar o sacrificar</h4>
+          <p>Con 100 hombres y 100 mujeres el corral se reproduce solo y rinde para siempre. Sacrificar paga más, ahora, y te deja sin plantel.</p>
+        </div>
+        <div class="paso">
+          <span class="paso-n">04</span>
+          <h4>Gastar</h4>
+          <p>Cada facción tiene su moneda. Con ella produce tropa, levanta estructuras e investiga. Sin cautivos no hay moneda, y sin moneda no hay nada.</p>
+        </div>
+        <div class="paso">
+          <span class="paso-n">05</span>
+          <h4>Robar</h4>
+          <p>De los caídos quedan restos. Si recogés suficientes de una facción, aprendés su tecnología — con la potencia que permita la afinidad.</p>
+        </div>
+      </div>
+
+      <div class="dos-columnas">
+        <div>
+          <h3 class="sub">Una moneda por facción</h3>
+          <div class="tabla-env">
+            <table>
+              <thead>
+                <tr><th scope="col">Facción</th><th scope="col">Moneda</th><th scope="col">Cómo cobra</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Vampiros</td><td class="num">Sangre</td><td>Sacrificio</td></tr>
+                <tr><td>Demonios</td><td class="num">Maná</td><td>Sacrificio</td></tr>
+                <tr><td>Aliens</td><td class="num">Biomasa</td><td>Sacrificio</td></tr>
+                <tr><td>Kaijū</td><td class="num">Comida</td><td>Se los come en el acto</td></tr>
+                <tr><td>Robots</td><td class="num">Energía</td><td>Baterías, ingreso continuo</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="aviso">
+            <b>El Kaijū y los Robots no sacrifican.</b> El Kaijū no almacena a nadie: se los come
+            apenas llegan. Los Robots los enchufan como baterías y cobran por segundo. Si jugás con
+            ellos, la mitad de este bucle no es tuya.
+          </div>
+        </div>
+
+        <div>
+          <h3 class="sub">Controles</h3>
+          <div class="teclas">
+            <div class="tecla-fila"><kbd>WASD</kbd><span>Mover la cámara</span></div>
+            <div class="tecla-fila"><kbd>Rueda</kbd><span>Zoom, de la unidad al mapa entero</span></div>
+            <div class="tecla-fila"><kbd>Clic</kbd><span>Arrastrar para seleccionar con una caja</span></div>
+            <div class="tecla-fila"><kbd>Der.</kbd><span>Mover la selección, en formación</span></div>
+            <div class="tecla-fila"><kbd>I</kbd><span>Tomar el control de una facción, o devolverla a la IA</span></div>
+            <div class="tecla-fila"><kbd>O</kbd><span>Rotar de facción, con su interfaz propia</span></div>
+            <div class="tecla-fila"><kbd>B</kbd><span>Cuartel</span></div>
+            <div class="tecla-fila"><kbd>C</kbd><span>Corral</span></div>
+            <div class="tecla-fila"><kbd>L</kbd><span>Investigación</span></div>
+            <div class="tecla-fila"><kbd>E</kbd><span>Economía</span></div>
+            <div class="tecla-fila"><kbd>1</kbd><span>Encolar un soldado</span></div>
+            <div class="tecla-fila"><kbd>2</kbd><span>Encolar un captor</span></div>
+            <div class="tecla-fila"><kbd>F</kbd><span>Sacrificar 10 cautivos</span></div>
+            <div class="tecla-fila"><kbd>G</kbd><span>Sumar un guardia al corral</span></div>
+            <div class="tecla-fila"><kbd>Espacio</kbd><span>Pausa</span></div>
+            <div class="tecla-fila"><kbd>] [</kbd><span>Velocidad, de ×1 a ×16</span></div>
+          </div>
+
+          <div class="aviso">
+            <b>Arranca en modo espectador.</b> La partida empieza con todas las facciones en manos de
+            la IA, para mirarla jugar. Con <kbd>I</kbd> tomás una y la interfaz se vuelve la suya.
+          </div>
+        </div>
+      </div>
+
+      <div class="dos-columnas">
+        <div>
+          <h3 class="sub">Afinidad: qué podés copiar</h3>
+          <p style="color:var(--tenue);font-size:.95rem;margin:0 0 1.2rem;max-width:56ch;">
+            Robar tecnología no es gratis ni universal. Cada par de facciones tiene una afinidad, y
+            de ahí sale con cuánta potencia podés usar lo ajeno.
+          </p>
+          <ul class="afinidad">
+            <li><b>Afín · ~80%</b><span>Mundos parecidos. Casi tan bueno como el original.</span></li>
+            <li><b>Neutral · ~50%</b><span>A medias. Funciona, pero se nota que no es tuyo.</span></li>
+            <li><b>Incompatible · 0%</b><span>No hay nada que hacer. Esa tecnología no es para vos.</span></li>
+          </ul>
+          <div class="aviso">
+            <b>Los Aliens aprenden con 3 muestras</b> en vez de 5, y los <b>Vampiros</b> mejoran lo
+            copiado con el tiempo: su Erudición lleva un 50% neutral hasta el 65%.
+          </div>
+        </div>
+
+        <div>
+          <h3 class="sub">Pactos, y cómo se gana</h3>
+          <p style="color:var(--tenue);font-size:.95rem;margin:0 0 1.2rem;max-width:56ch;">
+            Los depredadores pueden pactar entre sí, pero <strong style="color:var(--tinta)">siempre
+            es temporal</strong>: el pacto vence y vuelven a ser comida y competencia. Mientras dura,
+            los afines se prestan tecnología.
+          </p>
+          <ul class="afinidad">
+            <li><b>Depredadores</b><span>Gana el último en pie.</span></li>
+            <li><b>Humanos</b><span>Ganan sobreviviendo el tiempo completo, o quedando últimos. Nunca pactan: son el alimento de todos.</span></li>
+            <li><b>Sin ganador</b><span>A los 40 minutos la partida se corta. Pasa más seguido de lo que parece.</span></li>
+          </ul>
+        </div>
       </div>
     </div>
-  </details>
-</div>
+  </section>
+</main>
 
-<div id="juego" hidden>
-  <canvas id="lienzo"></canvas>
-
-  <div id="franja">
-    <span class="dato"><b id="reloj">00:00</b></span>
-    <span class="dato" id="ciclo">DIA</span>
-    <span class="dato">💰 <b id="moneda">—</b></span>
-    <span class="dato">tropa <b id="tropa">0</b></span>
-    <span class="dato">cautivos <b id="cautivos">0</b></span>
-    <span class="dato">cola <b id="cola">0</b></span>
-    <span class="dato">elegidas <b id="elegidas">0</b></span>
-    <span class="sep"></span>
-    <span id="enpie"></span>
-    <span class="sep"></span>
-    <button id="btn-pausa">⏸</button>
-    <button id="btn-vel"><b id="vel">×1</b></button>
+<footer class="pie">
+  <div class="envoltura">
+    <span class="etiqueta">Sobre esta demo</span>
+    <p>
+      <strong style="color:var(--tinta)">Big Crunch</strong> es un prototipo hecho en Godot 4.4 con C#,
+      con vista oblicua en 2D. Acá se pueden jugar cinco de las doce facciones; las otras siete
+      —Gigantes, Karmas, Parásitos, Bestias, Dios, Gran Árbol y la Maldición— ya están en el juego y
+      juegan contra vos.
+    </p>
+    <p>
+      Lo que corre en el navegador es la <strong style="color:var(--tinta)">misma simulación</strong>
+      del juego de escritorio, compilada a WebAssembly: 100 KB de reglas, las mismas que verifican sus
+      418 tests. Todo el arte es pixel art generado para el proyecto, y los valores de balance son
+      provisionales: se miden simulando cientos de partidas entre IA.
+    </p>
+    <p>
+      Es un prototipo. Faltan el minimapa, los pactos y varios efectos. Si encontrás algo roto, avisá.
+    </p>
   </div>
+</footer>
 
-  <div id="campal" hidden>BATALLA CAMPAL — no se produce nada más</div>
+<script>
+const FACCIONES = [
+  {
+    id: "vampiros",
+    nombre: "Vampiros",
+    mote: "Pocos pero fuertes",
+    acento: "#b572c9",
+    retrato: "img/vampiros-soldado.png",
+    piel: ["Castillo gótico", "Piedra oscura, ojivas y doble filete. Sus paneles se llaman Crónica de la noche, La corte, La mazmorra."],
+    lore: "Seres milenarios y aristocráticos que copiaron la arquitectura humana y aprenden la tecnología ajena con el tiempo. Controlan la fauna: los hombres lobo son sus esbirros, y los cautivos que no sacrifican terminan como siervos de sangre. <em>De noche el mapa se oscurece y ellos se vuelven otra cosa.</em>",
+    mecanicas: [
+      ["Ciclo día y noche", "Un ciclo dura 240 s, con <b>96 s de noche</b>. De noche pegan <b>×1,25</b> y corren <b>×1,15</b>; de día bajan a <b>×0,80</b> y <b>×0,90</b>. La partida empieza al caer la noche."],
+      ["Pocos pero fuertes", "Sus soldados tienen <b>×1,55 de vida</b> y <b>×1,1 de daño</b>, pero cuestan <b>×1,25</b> y tardan <b>×1,3</b> en salir. Nunca vas a tener tantos como el resto."],
+      ["Erudición", "Copian lo ajeno mejor con el tiempo: una tecnología neutral les rinde <b>50% al principio y 65%</b> más tarde. Son los ladrones pacientes."],
+      ["Esclavos de sangre", "Cinco cautivos se convierten en un <b>esclavo</b>, hasta 20. Son débiles, pero son tropa que sale del corral y no del cuartel."]
+    ],
+    unidades: [
+      ["Soldado", "soldado", [["Vida","155"],["Daño","13"]], "Caro y lento de producir, pero aguanta."],
+      ["Captor", "captor", [["Vida","60"],["Carga","6"]], "No pelea. Trae humanos y nada más."],
+      ["Hombre lobo", "hombrelobo", [["Vida","160"],["Daño","18"]], "Élite bestial. Tope de 8 — y el Kaijū se los roba."],
+      ["Esclavo", "esclavo", [["Vida","40"],["Daño","6"]], "Hecho de cautivos. Carne barata."]
+    ],
+    edificios: [["Fortaleza gótica","cuartel"],["Archivo milenario","investigacion"],["Cripta de sangre","economia"],["Mazmorra","corral"]]
+  },
+  {
+    id: "demonios",
+    nombre: "Demonios",
+    mote: "Jerarquía y maná",
+    acento: "#e8622f",
+    retrato: "img/demonios-granrey.png",
+    piel: ["Los nueve círculos", "El fondo baja en nueve bandas que se encienden, con anillos concéntricos en la cabecera. Carmesí, ceniza y brasa."],
+    lore: "Criaturas mágicas gobernadas por un Gran Rey Demonio y decenas de Señores, con cuerpos monstruosos y un enorme poder mágico. Su fuerza no está repartida: está <em>arriba</em>. Mata a los que mandan y lo que queda es tropa común.",
+    mecanicas: [
+      ["Jerarquía infernal", "El <b>Señor Demonio</b> (tope de 4) y el <b>Gran Rey</b> (único) dan un <b>aura de daño</b> a los demonios cercanos. En el mapa se ve el anillo de su alcance."],
+      ["El maná es poder", "Su moneda es también su fuerza. Con el maná alto entran en <b>sobrecarga</b> y pegan más; si lo gastan todo quedan <b>agotados</b> y rinden menos."],
+      ["Devorar", "Cuando un demonio mata, <b>recupera vida</b>. Una pelea que van ganando la ganan cada vez más rápido."],
+      ["Cuerpos monstruosos", "Sus unidades no usan las estadísticas base: todo lo suyo viene con otro cuerpo encima."]
+    ],
+    unidades: [
+      ["Soldado", "soldado", [["Vida","100"],["Daño","12"]], "La tropa de línea, que vale por el aura que tenga cerca."],
+      ["Captor", "captor", [["Vida","60"],["Carga","6"]], "Trae humanos al foso de sacrificio."],
+      ["Señor Demonio", "senordemonio", [["Vida","220"],["Daño","20"]], "Aura de daño. Tope de 4."],
+      ["Gran Rey", "granrey", [["Vida","500"],["Daño","35"]], "Único. El aura mayor, y el que sostiene el maná."]
+    ],
+    edificios: [["La ciudad de Dite","cuartel"],["Círculos del saber","investigacion"],["El abismo","economia"],["Foso de sacrificio","corral"]]
+  },
+  {
+    id: "aliens",
+    nombre: "Aliens",
+    mote: "Explotan al morir",
+    acento: "#3fdccf",
+    retrato: "img/aliens-soldado.png",
+    piel: ["Consola de nave", "Paneles biselados, cian sobre azul profundo y un radar barriendo en la cabecera. Telemetría, Bahía de clonado, Análisis."],
+    lore: "Invasores extraterrestres con cuerpos comprimidos de alta energía y tecnología espacial avanzada. Son los ladrones de tecnología por excelencia, y <em>matarlos cuesta caro</em>: cada uno que cae libera lo que llevaba dentro.",
+    mecanicas: [
+      ["Descompresión", "Cuando un Alien muere en combate, daña al <b>enemigo más cercano</b> con <b>20 de daño</b>. Golpea a uno solo, a propósito: sin tope ganaban el 100% de las partidas."],
+      ["Análisis", "Les alcanzan <b>3 muestras</b> en vez de 5 para desbloquear tecnología ajena. Aprenden antes que nadie."],
+      ["Desembarco orbital", "Refuerzos que bajan desde la órbita, con su rayo y sus anillos verdes. No salen del cuartel: caen donde los mandes."],
+      ["Cuerpos comprimidos", "Alta energía en poco volumen. Es lo que explica la explosión y lo que los hace frágiles."]
+    ],
+    unidades: [
+      ["Soldado", "soldado", [["Vida","100"],["Daño","12"]], "Al caer en combate, explota. Nunca muere gratis."],
+      ["Captor", "captor", [["Vida","60"],["Carga","6"]], "Lleva humanos a la cámara de contención."]
+    ],
+    edificios: [["Bahía de clonado","cuartel"],["Análisis","investigacion"],["Despliegue","economia"],["Cámara de contención","corral"]]
+  },
+  {
+    id: "kaiju",
+    nombre: "Kaijū",
+    mote: "Uno solo, y colosal",
+    acento: "#5fb8ad",
+    retrato: "img/kaiju-kaiju.png",
+    piel: ["La guarida", "El contorno se quiebra como roca y del techo cuelgan estalactitas. Pizarra y hueso con verde azulado."],
+    lore: "Un monstruo gigantesco con aspecto de reptil acorazado que destruye todo a su paso. <em>No cría, no almacena y no entrena a nadie.</em> Sus esbirros le traen humanos y él se los come en el acto; de lo que come salen más esbirros. Como rey de las bestias, le roba los hombres lobo a los Vampiros.",
+    mecanicas: [
+      ["No hay economía", "No tiene corral ni cosecha. Cada humano comido son <b>5 de Comida y un esbirro nuevo</b>. Si no come, no existe."],
+      ["Esbirros temporales", "Los minikaijus <b>viven 60 segundos</b> y se disuelven, hasta 20 vivos. Capturan humanos y se los llevan a la boca."],
+      ["Sale a cazar solo", "Cuando se queda sin esbirros y sin comida, <b>sale él</b>. Fuera de la guarida <b>no regenera</b>: cada salida es una apuesta."],
+      ["Pisotón", "Cada golpe suyo alcanza también a <b>dos enemigos</b> al lado del objetivo, al 60%. Los grupos apretados se deshacen solos."]
+    ],
+    unidades: [
+      ["Kaijū", "kaiju", [["Vida","3700"],["Daño","80"],["Alc.","50"]], "Único. Si cae, vuelve a salir de la guarida: es una fuerza, no una unidad."],
+      ["Minikaiju", "minikaiju", [["Vida","35"],["Daño","6"]], "Dura 60 s. Captura, pelea y se disuelve."]
+    ],
+    edificios: [["Instinto","investigacion"],["Excavar","economia"],["Lo devorado","corral"]]
+  },
+  {
+    id: "robots",
+    nombre: "Robots",
+    mote: "Cuatro tipos, y un mecha",
+    acento: "#4df088",
+    retrato: "img/robots-mechaejecutor.png",
+    piel: ["Terminal de fósforo", "Monoespaciada, marco de guiones y barras con un + en cada esquina, líneas de barrido. SYS.STATUS, FAB.QUEUE, BAT.ARRAY."],
+    lore: "Unidades mecánicas producidas por una IA que aprende y se adapta tras cada combate. No producen soldados ni captores genéricos: tienen <em>cuatro tipos y nada más</em>. A los humanos no los sacrifican, los enchufan como baterías.",
+    mecanicas: [
+      ["Escuadras de tres", "Un pedido de unidad Común produce <b>tres</b>, por un solo costo. Se mueven juntas: la orden a una se extiende a las otras, y la que se descuelga vuelve."],
+      ["Infiltración", "El espía se mete en las estructuras enemigas y <b>roba tecnología</b> desde adentro, respetando la afinidad. No hace falta matar a nadie."],
+      ["Baterías", "No sacrifican: los cautivos dan <b>energía por segundo</b>, continua. Su economía no tiene picos ni plantel que reponer."],
+      ["Mecha Ejecutor", "Si roban <b>15 armas de los Demonios</b>, desbloquean un super mecha único con espada demoníaca, que <b>ejecuta</b> a los objetivos malheridos."]
+    ],
+    unidades: [
+      ["Común", "robocomun", [["Vida","100"],["Daño","12"]], "Siempre de a tres. El número lo hacen ellas."],
+      ["Táctica", "robotactico", [["Vida","70"],["Alc.","160"]], "Francotirador. Mejora junto a otras tácticas."],
+      ["Tanque", "robotanque", [["Vida","350"],["Daño","45"]], "Lento y solitario. Tope de 3."],
+      ["Espía", "roboespia", [["Vida","45"],["Vel.","190"]], "La más veloz. Secuestra humanos y se infiltra."],
+      ["Mecha Ejecutor", "mechaejecutor", [["Vida","700"],["Daño","100"]], "Único, y hay que ganárselo robando."]
+    ],
+    edificios: [["Fábrica de unidades","cuartel"],["Núcleo de aprendizaje","investigacion"],["Planta de energía","economia"],["Estación de recarga","corral"]]
+  }
+];
 
-  <div id="panel">
-    <div class="grupo">
-      <h4>Producir</h4>
-      <div id="producir"></div>
-    </div>
-    <div class="grupo">
-      <h4>Construir</h4>
-      <div class="fila">
-        <button data-construir="0"><kbd>B</kbd> Cuartel</button>
-        <button data-construir="3"><kbd>C</kbd> Corral</button>
-        <button data-construir="1"><kbd>L</kbd> Investigación</button>
-        <button data-construir="2"><kbd>E</kbd> Economía</button>
-      </div>
-    </div>
-    <div class="grupo">
-      <h4>Corral</h4>
-      <div class="fila">
-        <button id="btn-sacrificar"><kbd>F</kbd> Sacrificar 10</button>
-        <button id="btn-guardia"><kbd>G</kbd> Guardia</button>
-      </div>
-    </div>
-    <pre id="log"></pre>
-  </div>
+/* ---------- selector ---------- */
+const selector = document.getElementById("selector");
+const dossier = document.getElementById("dossier");
 
-  <div id="fin" hidden>
-    <h2></h2>
-    <p></p>
-    <button id="otra">Otra partida</button>
-  </div>
-</div>
+FACCIONES.forEach(f => {
+  const b = document.createElement("button");
+  b.className = "plaza";
+  b.type = "button";
+  b.setAttribute("aria-pressed", "false");
+  b.style.setProperty("--p-acento", f.acento);
+  b.innerHTML =
+    `<img class="sprite" src="${f.retrato}" alt="" width="110" height="110">
+     <span class="plaza-nombre">${f.nombre}</span>
+     <span class="plaza-mote">${f.mote}</span>`;
+  b.addEventListener("click", () => elegir(f.id));
+  selector.appendChild(b);
+});
 
-<script type="module" src="juego.js"></script>
-</body>
-</html>
+function elegir(id) {
+  const f = FACCIONES.find(x => x.id === id);
+  document.documentElement.setAttribute("data-faccion", id);
+
+  [...selector.children].forEach((b, i) =>
+    b.setAttribute("aria-pressed", String(FACCIONES[i].id === id)));
+
+  dossier.hidden = false;
+  dossier.className = "dossier piel-" + id;
+
+  const mec = f.mecanicas.map(([t, d]) =>
+    `<div class="mec"><h4>${t}</h4><p>${d}</p></div>`).join("");
+
+  const uni = f.unidades.map(([n, arch, stats, nota]) =>
+    `<div class="uni">
+       <img class="sprite" src="img/${id}-${arch}.png" alt="${n} de los ${f.nombre}" width="130" height="130">
+       <span class="uni-n">${n}</span>
+       <span class="uni-s">${stats.map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join("")}</span>
+       <span class="uni-nota">${nota}</span>
+     </div>`).join("");
+
+  const edi = f.edificios.map(([n, arch]) =>
+    `<div class="edi">
+       <img class="sprite" src="img/${id}-${arch}.png" alt="${n}" width="130" height="130">
+       <span>${n}</span>
+     </div>`).join("");
+
+  dossier.innerHTML =
+    `<div class="dossier-cuerpo">
+       <div class="dossier-cab">
+         <div>
+           <span class="etiqueta">${f.mote}</span>
+           <h3>${f.nombre}</h3>
+         </div>
+         <div class="dossier-piel"><b>Su interfaz</b>${f.piel[0]}</div>
+       </div>
+       <p class="dossier-lore">${f.lore}</p>
+
+       <h4 class="sub">Lo que los hace distintos</h4>
+       <div class="mecanicas">${mec}</div>
+
+       <h4 class="sub">Unidades</h4>
+       <div class="unidades">${uni}</div>
+
+       <h4 class="sub">Estructuras</h4>
+       <div class="edificios">${edi}</div>
+
+       <div class="aviso" style="margin-top:2.2rem">
+         <b>${f.piel[0]}.</b> ${f.piel[1]}
+       </div>
+
+       <a class="jugar-faccion" href="jugar/?faccion=${id}">Jugar como ${f.nombre}</a>
+     </div>`;
+}
+
+elegir("vampiros");
+
+/* ---------- el colapso: doce realidades cayendo a un punto ---------- */
+(function () {
+  const c = document.getElementById("colapso");
+  const x = c.getContext("2d");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let w, h, t = 0, puntos = [];
+
+  function medir() {
+    const r = c.getBoundingClientRect();
+    const d = Math.min(devicePixelRatio || 1, 2);
+    w = c.width = r.width * d;
+    h = c.height = r.height * d;
+    x.setTransform(d, 0, 0, d, 0, 0);
+    w = r.width; h = r.height;
+
+    // doce trayectorias, una por realidad
+    puntos = Array.from({ length: 12 }, (_, i) => {
+      const a = (i / 12) * Math.PI * 2;
+      return { a, r0: Math.max(w, h) * (.55 + (i % 4) * .13), vel: .00008 + (i % 3) * .00004, fase: i * 37 };
+    });
+  }
+
+  function pintar() {
+    x.clearRect(0, 0, w, h);
+    const cx = w * .72, cy = h * .5;
+
+    puntos.forEach(p => {
+      // cada realidad cae en espiral hacia el punto único
+      const prog = ((t * p.vel + p.fase / 100) % 1);
+      const rad = p.r0 * (1 - prog);
+      const ang = p.a + prog * 2.4;
+      const px = cx + Math.cos(ang) * rad;
+      const py = cy + Math.sin(ang) * rad * .55;
+      const op = Math.min(1, prog * 2) * (1 - prog * .35);
+
+      x.beginPath();
+      x.arc(px, py, 1.6, 0, Math.PI * 2);
+      x.fillStyle = `rgba(155,140,196,${op * .85})`;
+      x.fill();
+
+      // la estela hacia el centro
+      x.beginPath();
+      x.moveTo(px, py);
+      const rad2 = p.r0 * (1 - Math.min(1, prog + .055));
+      const ang2 = p.a + Math.min(1, prog + .055) * 2.4;
+      x.lineTo(cx + Math.cos(ang2) * rad2, cy + Math.sin(ang2) * rad2 * .55);
+      x.strokeStyle = `rgba(155,140,196,${op * .3})`;
+      x.lineWidth = 1;
+      x.stroke();
+    });
+
+    // el punto donde colapsan
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, 90);
+    g.addColorStop(0, "rgba(181,114,201,.30)");
+    g.addColorStop(1, "rgba(181,114,201,0)");
+    x.fillStyle = g;
+    x.fillRect(cx - 90, cy - 90, 180, 180);
+  }
+
+  function cuadro() { t += 16; pintar(); requestAnimationFrame(cuadro); }
+
+  medir();
+  addEventListener("resize", medir);
+  pintar();
+  if (!reduce) cuadro();
+})();
+</script>

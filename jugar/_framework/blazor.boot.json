@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "BigCrunchWeb.dll",
   "resources": {
-    "hash": "sha256-ils3YHc+qUos5UT0hRqYkJd55faaxGpxJoSaf5f7zAU=",
+    "hash": "sha256-cz8mps5vre+21TEgR0Zu5PlR/VUB8W5tr6KVkK4fWl8=",
     "jsModuleNative": {
       "dotnet.native.js": "sha256-jM5CDYGrtS2pA0oytUArKrGJ9S6Ovlw0f8d56LMfReg="
     },
@@ -15,7 +15,7 @@
       "dotnet.native.js.symbols": "sha256-FYNOF6bqPiv1vXCXv6LEvWPgszWaNn715UTZNbnGoAQ="
     },
     "assembly": {
-      "BigCrunchWeb.wasm": "sha256-1yKuGIPqnEFhBnTB0OUBCfikIgAkQxWA0pXOg6EaG9g=",
+      "BigCrunchWeb.wasm": "sha256-Om0D69XTeHyp0GVpf+IbeiqHrqwAuG64beoPJo6AHf4=",
       "System.Console.wasm": "sha256-TbRWYnGD1IMtiQmBauLpUC3BR+VLWl/q12Bm0fYAPQ0=",
       "System.Linq.wasm": "sha256-WuOAQkmpNhgJCyrun1CGXERbF8O4O6BnUaD00qSaH/0=",
       "System.Private.CoreLib.wasm": "sha256-owhoF7nbgl8rJfKyxu8gaNuknq3y9ogTsF+kjpic3V0=",

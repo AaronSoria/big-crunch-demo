@@ -61,6 +61,11 @@ kbd {
 #menu header { text-align: center; }
 #menu h1 { font-size: clamp(2.2rem, 8vw, 4.5rem); font-weight: 900; letter-spacing: .03em; }
 #menu header p { color: var(--tenue); margin: .5rem 0 0; }
+.volver {
+  display: inline-block; margin-top: .8rem; color: var(--acento);
+  font-size: .72rem; letter-spacing: .1em; text-decoration: none;
+}
+.volver:hover { text-decoration: underline; }
 
 #facciones {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

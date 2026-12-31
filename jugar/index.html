@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es" data-img="../img">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Big Crunch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=JetBrains+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<div id="cargando">
+  <h1>BIG CRUNCH</h1>
+  <p id="paso">preparando…</p>
+  <div class="barrita"><i></i></div>
+</div>
+
+<div id="menu" hidden>
+  <header>
+    <h1>BIG CRUNCH</h1>
+    <p>Doce realidades colapsan en una. Elegí tu depredador.</p>
+    <a class="volver" href="../">← Volver a la portada</a>
+  </header>
+  <div id="facciones"></div>
+  <div class="arranque">
+    <label>Facciones en la partida
+      <select id="cuantas">
+        <option value="2">2 — un duelo</option>
+        <option value="3">3</option>
+        <option value="4" selected>4</option>
+        <option value="5">5</option>
+      </select>
+    </label>
+    <button id="jugar" disabled>Elegí una facción</button>
+  </div>
+  <details class="ayuda">
+    <summary>Cómo se juega</summary>
+    <div class="cols">
+      <div>
+        <h3>El bucle</h3>
+        <p>Tus captores traen humanos al corral. Del corral sale tu moneda: sacrificás (<kbd>F</kbd>) o
+           dejás que se reproduzcan. Con la moneda producís tropa y levantás estructuras. Sin cautivos
+           no hay moneda, y sin moneda no hay nada.</p>
+        <p>Gana el último en pie. A los 40 minutos, si todavía quedan varios, los humanos invocan la
+           <b>batalla campal</b>: todos al centro, no se produce nada más y se pelea hasta que quede uno.</p>
+      </div>
+      <div>
+        <h3>Controles</h3>
+        <table>
+          <tr><td><kbd>WASD</kbd></td><td>Mover la cámara</td></tr>
+          <tr><td><kbd>Rueda</kbd></td><td>Zoom</td></tr>
+          <tr><td><kbd>Clic</kbd></td><td>Arrastrar para elegir unidades</td></tr>
+          <tr><td><kbd>Clic der.</kbd></td><td>Mandarlas ahí</td></tr>
+          <tr><td><kbd>Shift</kbd>+der.</td><td>Avanzar atacando</td></tr>
+          <tr><td><kbd>B</kbd> <kbd>C</kbd> <kbd>L</kbd> <kbd>E</kbd></td><td>Cuartel · Corral · Investigación · Economía</td></tr>
+          <tr><td><kbd>1</kbd>…<kbd>9</kbd></td><td>Producir unidad</td></tr>
+          <tr><td><kbd>F</kbd> / <kbd>G</kbd></td><td>Sacrificar 10 · Sumar un guardia</td></tr>
+          <tr><td><kbd>Espacio</kbd></td><td>Pausa</td></tr>
+          <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Velocidad</td></tr>
+        </table>
+      </div>
+    </div>
+  </details>
+</div>
+
+<div id="juego" hidden>
+  <canvas id="lienzo"></canvas>
+
+  <div id="franja">
+    <span class="dato"><b id="reloj">00:00</b></span>
+    <span class="dato" id="ciclo">DIA</span>
+    <span class="dato">💰 <b id="moneda">—</b></span>
+    <span class="dato">tropa <b id="tropa">0</b></span>
+    <span class="dato">cautivos <b id="cautivos">0</b></span>
+    <span class="dato">cola <b id="cola">0</b></span>
+    <span class="dato">elegidas <b id="elegidas">0</b></span>
+    <span class="sep"></span>
+    <span id="enpie"></span>
+    <span class="sep"></span>
+    <button id="btn-pausa">⏸</button>
+    <button id="btn-vel"><b id="vel">×1</b></button>
+  </div>
+
+  <div id="campal" hidden>BATALLA CAMPAL — no se produce nada más</div>
+
+  <div id="panel">
+    <div class="grupo">
+      <h4>Producir</h4>
+      <div id="producir"></div>
+    </div>
+    <div class="grupo">
+      <h4>Construir</h4>
+      <div class="fila">
+        <button data-construir="0"><kbd>B</kbd> Cuartel</button>
+        <button data-construir="3"><kbd>C</kbd> Corral</button>
+        <button data-construir="1"><kbd>L</kbd> Investigación</button>
+        <button data-construir="2"><kbd>E</kbd> Economía</button>
+      </div>
+    </div>
+    <div class="grupo">
+      <h4>Corral</h4>
+      <div class="fila">
+        <button id="btn-sacrificar"><kbd>F</kbd> Sacrificar 10</button>
+        <button id="btn-guardia"><kbd>G</kbd> Guardia</button>
+      </div>
+    </div>
+    <pre id="log"></pre>
+  </div>
+
+  <div id="fin" hidden>
+    <h2></h2>
+    <p></p>
+    <button id="otra">Otra partida</button>
+  </div>
+</div>
+
+<script type="module" src="juego.js"></script>
+</body>
+</html>

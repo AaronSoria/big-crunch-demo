@@ -6,6 +6,10 @@
 
 import { FACCIONES, UNIDADES, ESTRUCTURAS, ACCIDENTES } from "./datos.js";
 
+// La portada y el juego comparten una sola carpeta de imágenes, que vive en la raíz del sitio. El
+// juego se sirve desde /jugar/, así que mira una carpeta más arriba; se lo dice el <html data-img>.
+export const BASE = document.documentElement.dataset.img || "img";
+
 const cache = new Map();
 let existe = null;   // el manifiesto: qué imágenes hay de verdad
 
@@ -16,7 +20,7 @@ let existe = null;   // el manifiesto: qué imágenes hay de verdad
  */
 export async function cargarManifiesto() {
   try {
-    existe = new Set(await (await fetch("img/manifiesto.json")).json());
+    existe = new Set(await (await fetch(`${BASE}/manifiesto.json`)).json());
   } catch {
     existe = null;   // sin manifiesto se pide igual, como antes
   }
@@ -26,7 +30,7 @@ function pedir(nombre) {
   if (existe && !existe.has(nombre)) return null;
   if (cache.has(nombre)) return cache.get(nombre);
   const im = new Image();
-  im.src = `img/${nombre}.png`;
+  im.src = `${BASE}/${nombre}.png`;
   im.decoding = "async";
   cache.set(nombre, im);
   return im;
