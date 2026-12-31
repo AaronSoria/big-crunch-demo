@@ -1,0 +1,13 @@
+,Demonios,Gigantes,Aliens,Karmas,Robots,Vampiros,Kaiju,Parasitos,Bestias,Dios,GranArbol,Maldicion
+Demonios,.,N,N,I,I,A,N,A,N,A,I,A
+Gigantes,N,.,I,N,I,N,A,N,A,N,N,I
+Aliens,N,I,.,A,A,N,N,I,I,I,I,N
+Karmas,I,N,A,.,A,N,N,N,N,I,I,I
+Robots,I,I,A,A,.,N,N,I,I,I,I,I
+Vampiros,A,N,N,N,N,.,N,N,A,I,N,A
+Kaiju,N,A,N,N,N,N,.,N,A,N,N,I
+Parasitos,A,N,I,N,I,N,N,.,N,I,I,A
+Bestias,N,A,I,N,I,A,A,N,.,N,A,I
+Dios,A,N,I,I,I,I,N,I,N,.,A,I
+GranArbol,I,N,I,I,I,N,N,I,A,A,.,I
+Maldicion,A,I,N,I,I,A,I,A,I,I,I,.
